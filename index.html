@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2027학년도 DBTech 입학 포털 - 관리자</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif;
+    }
+
+    body {
+      background-color: #eef2f7;
+      color: #222;
+      min-height: 100vh;
+      padding: 28px 16px;
+    }
+
+    /* 로그인 화면 */
+    .login-wrap {
+      max-width: 420px;
+      margin: 60px auto;
+      background: #fff;
+      border-radius: 14px;
+      box-shadow: 0 12px 32px rgba(0, 30, 80, 0.1);
+      border-top: 6px solid #002c6a;
+      overflow: hidden;
+    }
+
+    .login-header {
+      padding: 26px 24px 18px;
+      text-align: center;
+      border-bottom: 1px solid #e5e9f0;
+    }
+
+    .univ-badge {
+      display: inline-block;
+      background-color: #002c6a;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 20px;
+      margin-bottom: 8px;
+      letter-spacing: 0.6px;
+    }
+
+    .login-header h1 {
+      font-size: 20px;
+      color: #002c6a;
+      margin-bottom: 4px;
+    }
+
+    .login-header p {
+      font-size: 13px;
+      color: #666;
+    }
+
+    .login-body {
+      padding: 24px;
+    }
+
+    .form-group {
+      margin-bottom: 15px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 6px;
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 11px 13px;
+      font-size: 14px;
+      border: 1px solid #ccd4e0;
+      border-radius: 8px;
+      outline: none;
+    }
+
+    .form-group input:focus {
+      border-color: #002c6a;
+    }
+
+    .error-msg {
+      color: #d93025;
+      font-size: 13px;
+      margin-top: 12px;
+      text-align: center;
+      display: none;
+      line-height: 1.5;
+      word-break: keep-all;
+    }
+
+    /* 대시보드 화면 */
+    .dashboard {
+      display: none;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .topbar {
+      background: #fff;
+      border-radius: 12px;
+      border-top: 5px solid #002c6a;
+      padding: 18px 22px;
+      box-shadow: 0 6px 20px rgba(0, 30, 80, 0.07);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .topbar-left h1 {
+      font-size: 19px;
+      color: #002c6a;
+    }
+
+    .topbar-left p {
+      font-size: 13px;
+      color: #666;
+      margin-top: 2px;
+    }
+
+    .topbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .admin-badge {
+      font-size: 13px;
+      color: #002c6a;
+      background: #eef4ff;
+      padding: 7px 12px;
+      border-radius: 20px;
+      font-weight: 700;
+    }
+
+    /* 버튼 */
+    .btn {
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background-color 0.15s, opacity 0.15s;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-full {
+      width: 100%;
+      padding: 13px;
+      font-size: 15px;
+      margin-top: 4px;
+    }
+
+    .btn-primary {
+      background-color: #002c6a;
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background-color: #001f4d;
+    }
+
+    .btn-secondary {
+      background-color: #e9eef6;
+      color: #1f2937;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background-color: #dce4f0;
+    }
+
+    .btn-warning {
+      background-color: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fcd34d;
+    }
+
+    .btn-warning:hover:not(:disabled) {
+      background-color: #fde68a;
+    }
+
+    .btn-danger {
+      background-color: #dc2626;
+      color: #fff;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background-color: #b91c1c;
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 6px;
+    }
+
+    /* 요약 카드 */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .stat-card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 16px 18px;
+      box-shadow: 0 4px 14px rgba(0, 30, 80, 0.06);
+      border: 1px solid #e5e9f0;
+    }
+
+    .stat-card .label {
+      font-size: 12px;
+      color: #667085;
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    .stat-card .value {
+      font-size: 24px;
+      font-weight: 800;
+      color: #002c6a;
+    }
+
+    .stat-card.highlight {
+      background: linear-gradient(135deg, #002c6a 0%, #0046a5 100%);
+      color: #fff;
+      border: none;
+    }
+
+    .stat-card.highlight .label {
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    .stat-card.highlight .value {
+      color: #fff;
+    }
+
+    .position-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .pos-chip {
+      background: #fff;
+      border: 1px solid #d7e0ec;
+      border-radius: 20px;
+      padding: 6px 14px;
+      font-size: 13px;
+      color: #333;
+      font-weight: 600;
+    }
+
+    .pos-chip span {
+      color: #002c6a;
+      font-weight: 800;
+      margin-left: 4px;
+    }
+
+    .sync-banner {
+      display: none;
+      background: #fff7ed;
+      border: 1px solid #fdba74;
+      color: #9a3412;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    /* 테이블 패널 */
+    .panel {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 6px 20px rgba(0, 30, 80, 0.07);
+      border: 1px solid #e5e9f0;
+      overflow: hidden;
+    }
+
+    .toolbar {
+      padding: 16px 18px;
+      background: #f8f9fc;
+      border-bottom: 1px solid #e5e9f0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .toolbar-left {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      flex: 1;
+    }
+
+    .toolbar-right {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .toolbar input[type="text"],
+    .toolbar select {
+      padding: 9px 12px;
+      font-size: 13px;
+      border: 1px solid #ccd4e0;
+      border-radius: 8px;
+      background: #fff;
+      outline: none;
+    }
+
+    .toolbar input[type="text"] {
+      min-width: 220px;
+      flex: 1;
+      max-width: 300px;
+    }
+
+    .toolbar input:focus,
+    .toolbar select:focus {
+      border-color: #002c6a;
+    }
+
+    .dup-filter-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #b45309;
+      background: #fef3c7;
+      padding: 8px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      min-width: 920px;
+    }
+
+    th, td {
+      padding: 12px 12px;
+      border-bottom: 1px solid #e5e9f0;
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    th {
+      background: #f8f9fc;
+      color: #475467;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    tbody tr:hover {
+      background: #f9fbff;
+    }
+
+    .col-check {
+      width: 42px;
+      text-align: center;
+    }
+
+    .exam-id {
+      font-weight: 800;
+      color: #002c6a;
+      white-space: nowrap;
+    }
+
+    .badge-dup {
+      display: inline-block;
+      margin-left: 5px;
+      padding: 2px 7px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #fee2e2;
+      color: #b91c1c;
+      border-radius: 12px;
+      vertical-align: middle;
+    }
+
+    .badge-pos {
+      display: inline-block;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      background: #eef4ff;
+      color: #002c6a;
+      border-radius: 14px;
+      white-space: nowrap;
+    }
+
+    .motto-cell {
+      max-width: 240px;
+      word-break: break-word;
+      color: #444;
+    }
+
+    .date-cell {
+      font-size: 12px;
+      color: #666;
+      white-space: nowrap;
+    }
+
+    .empty-state {
+      padding: 48px 20px;
+      text-align: center;
+      color: #667085;
+      font-size: 14px;
+    }
+
+    .status-toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: #002c6a;
+      color: #fff;
+      padding: 12px 18px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+      display: none;
+      z-index: 999;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== 로그인 화면 ==================== -->
+  <div id="login-view" class="login-wrap">
+    <div class="login-header">
+      <div class="univ-badge">DONGSHIN BASKETBALL TECH</div>
+      <h1>DBTech 입학 포털 관리자</h1>
+      <p>지원자 현황 조회 및 이상 계정 관리</p>
+    </div>
+    <div class="login-body">
+      <form id="login-form">
+        <div class="form-group">
+          <label for="admin-id">관리자 아이디</label>
+          <input type="text" id="admin-id" placeholder="관리자 아이디 입력" autocomplete="username" required />
+        </div>
+        <div class="form-group">
+          <label for="admin-pw">비밀번호</label>
+          <input type="password" id="admin-pw" placeholder="비밀번호 입력" autocomplete="current-password" required />
+        </div>
+        <button type="submit" id="login-btn" class="btn btn-primary btn-full">관리자 로그인</button>
+        <p id="login-error" class="error-msg"></p>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 관리자 대시보드 ==================== -->
+  <div id="dashboard-view" class="dashboard">
+    <div class="topbar">
+      <div class="topbar-left">
+        <svg width="46" height="46" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg" aria-label="DBTech 로고">
+          <path d="M40 4 L72 14 V38 C72 57 57 70 40 76 C23 70 8 57 8 38 V14 Z" fill="#002c6a" stroke="#f59e0b" stroke-width="2.5" stroke-linejoin="round" />
+          <text x="40" y="25.5" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="800">DBT</text>
+          <circle cx="40" cy="46" r="15" fill="#f58220" stroke="#ffffff" stroke-width="1.6" />
+          <path d="M40 31 V61 M25 46 H55" stroke="#ffffff" stroke-width="1.4" />
+        </svg>
+        <div>
+          <h1>2027학년도 DBTech 입학 포털 · 관리자</h1>
+          <p>특기자 전형 지원자 명단 및 이상 계정 삭제</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span class="admin-badge">관리자: DBTech</span>
+        <button type="button" id="refresh-btn" class="btn btn-primary">🔄 새로고침</button>
+        <button type="button" id="sync-btn" class="btn btn-warning">📊 통계 동기화</button>
+        <button type="button" id="csv-btn" class="btn btn-secondary">📥 엑셀(CSV) 저장</button>
+        <button type="button" id="logout-btn" class="btn btn-secondary">로그아웃</button>
+      </div>
+    </div>
+
+    <!-- 요약 카드 -->
+    <div class="summary-grid">
+      <div class="stat-card highlight">
+        <div class="label">전체 경쟁률 (정원 4명)</div>
+        <div class="value" id="stat-rate">0.00 : 1</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">실제 지원자 수</div>
+        <div class="value" id="stat-total">0명</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">중복 의심 접수</div>
+        <div class="value" id="stat-dup" style="color: #dc2626;">0건</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">검색 결과</div>
+        <div class="value" id="stat-filtered">0명</div>
+      </div>
+    </div>
+
+    <!-- 포지션별 현황 -->
+    <div class="position-chips" id="position-chips"></div>
+
+    <!-- 통계 불일치 안내 배너 -->
+    <div id="sync-banner" class="sync-banner">
+      <span id="sync-banner-text">실제 지원자 수와 공개 경쟁률 통계(stats)가 일치하지 않습니다.</span>
+      <button type="button" id="banner-sync-btn" class="btn btn-warning btn-sm">지금 동기화</button>
+    </div>
+
+    <!-- 지원자 테이블 -->
+    <div class="panel">
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <input type="text" id="search-input" placeholder="수험번호, 이름, 생년월일, 전화번호, 각오 검색..." />
+          <select id="pos-filter">
+            <option value="ALL">전체 포지션</option>
+            <option value="포인트가드">포인트가드</option>
+            <option value="슈팅가드">슈팅가드</option>
+            <option value="스몰포워드">스몰포워드</option>
+            <option value="파워 포워드">파워 포워드</option>
+            <option value="센터">센터</option>
+          </select>
+          <select id="sort-order">
+            <option value="desc">수험번호 최신순</option>
+            <option value="asc">수험번호 오름차순</option>
+          </select>
+          <label class="dup-filter-label">
+            <input type="checkbox" id="dup-only" />
+            중복 의심만 보기
+          </label>
+        </div>
+
+        <div class="toolbar-right">
+          <button type="button" id="bulk-delete-btn" class="btn btn-danger" disabled>
+            🗑️ 선택 삭제 (<span id="selected-count">0</span>)
+          </button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="col-check">
+                <input type="checkbox" id="check-all" title="현재 목록 전체 선택" />
+              </th>
+              <th>수험번호</th>
+              <th>성명</th>
+              <th>생년월일</th>
+              <th>전화번호</th>
+              <th>포지션</th>
+              <th>지원 각오</th>
+              <th>접수 일시</th>
+              <th>관리</th>
+            </tr>
+          </thead>
+          <tbody id="applicant-tbody"></tbody>
+        </table>
+        <div id="empty-state" class="empty-state" style="display: none;">
+          조회된 지원자가 없습니다.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="status-toast"></div>
+
+  <!-- Firebase Modular SDK (v13.4.0) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      getDoc,
+      getDocs,
+      runTransaction,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+    // ==========================================
+    // 1. Firebase 설정 및 상수
+    // ==========================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyD5MWXmm922YQqHdMOswEnpePpGdN0xkag",
+      authDomain: "dream-univ-portal.firebaseapp.com",
+      projectId: "dream-univ-portal",
+      storageBucket: "dream-univ-portal.firebasestorage.app",
+      messagingSenderId: "337171704927",
+      appId: "1:337171704927:web:f05d6406f04694c8773fea"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // 입력 아이디 DBTech -> Firebase Auth 이메일 매핑
+    const ADMIN_ID = "DBTech";
+    const ADMIN_EMAIL = "dbtech@dbtech.ac.kr";
+    const TOTAL_QUOTA = 4;
+    const POSITIONS = ["포인트가드", "슈팅가드", "스몰포워드", "파워 포워드", "센터"];
+
+    // ==========================================
+    // 2. 상태 변수 & DOM 참조
+    // ==========================================
+    let allApplicants = [];
+    let filteredApplicants = [];
+    let selectedIds = new Set();
+    let dupDocIds = new Set();
+    let statsData = null;
+
+    const loginView = document.getElementById("login-view");
+    const dashboardView = document.getElementById("dashboard-view");
+    const loginForm = document.getElementById("login-form");
+    const loginBtn = document.getElementById("login-btn");
+    const loginError = document.getElementById("login-error");
+
+    const searchInput = document.getElementById("search-input");
+    const posFilter = document.getElementById("pos-filter");
+    const sortOrder = document.getElementById("sort-order");
+    const dupOnlyCheck = document.getElementById("dup-only");
+    const checkAllBox = document.getElementById("check-all");
+    const bulkDeleteBtn = document.getElementById("bulk-delete-btn");
+    const selectedCountEl = document.getElementById("selected-count");
+    const tbody = document.getElementById("applicant-tbody");
+    const emptyState = document.getElementById("empty-state");
+    const syncBanner = document.getElementById("sync-banner");
+    const toastEl = document.getElementById("toast");
+
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.style.display = "block";
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.style.display = "none";
+      }, 2800);
+    }
+
+    // ==========================================
+    // 3. 인증 (로그인 / 로그아웃)
+    // ==========================================
+    function showLoginError(msg) {
+      loginError.textContent = msg;
+      loginError.style.display = "block";
+    }
+
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      loginError.style.display = "none";
+
+      const idVal = document.getElementById("admin-id").value.trim();
+      const pwVal = document.getElementById("admin-pw").value;
+
+      if (idVal !== ADMIN_ID) {
+        showLoginError("관리자 아이디가 올바르지 않습니다.");
+        return;
+      }
+
+      loginBtn.disabled = true;
+      loginBtn.textContent = "로그인 중...";
+
+      try {
+        await signInWithEmailAndPassword(auth, ADMIN_EMAIL, pwVal);
+        loginForm.reset();
+      } catch (err) {
+        console.error(err);
+        if (err.code === "auth/operation-not-allowed") {
+          showLoginError("Firebase 콘솔 Authentication에서 '이메일/비밀번호' 로그인을 활성화해 주세요.");
+        } else if (err.code === "auth/user-not-found" || err.code === "auth/invalid-credential" || err.code === "auth/wrong-password") {
+          showLoginError("비밀번호가 틀렸거나 Firebase Authentication에 dbtech@dbtech.ac.kr 계정이 아직 등록되지 않았습니다.");
+        } else {
+          showLoginError("로그인 오류: " + (err.message || err.code));
+        }
+      } finally {
+        loginBtn.disabled = false;
+        loginBtn.textContent = "관리자 로그인";
+      }
+    });
+
+    document.getElementById("logout-btn").addEventListener("click", async () => {
+      await signOut(auth);
+      allApplicants = [];
+      selectedIds.clear();
+    });
+
+    onAuthStateChanged(auth, async (user) => {
+      if (user && user.email === ADMIN_EMAIL) {
+        loginView.style.display = "none";
+        dashboardView.style.display = "block";
+        await loadAllData();
+      } else {
+        if (user) await signOut(auth);
+        dashboardView.style.display = "none";
+        loginView.style.display = "block";
+      }
+    });
+
+    // ==========================================
+    // 4. 데이터 불러오기 및 중복 검사
+    // ==========================================
+    async function loadAllData() {
+      const refreshBtn = document.getElementById("refresh-btn");
+      refreshBtn.disabled = true;
+      refreshBtn.textContent = "불러오는 중...";
+
+      try {
+        const [appsSnap, statsSnap] = await Promise.all([
+          getDocs(collection(db, "applications")),
+          getDoc(doc(db, "stats", "competition"))
+        ]);
+
+        allApplicants = appsSnap.docs.map((d) => ({
+          docId: d.id,
+          ...d.data()
+        }));
+
+        statsData = statsSnap.exists() ? statsSnap.data() : null;
+
+        // 이미 사라진 문서 체크 해제
+        const existingSet = new Set(allApplicants.map((a) => a.docId));
+        for (const id of Array.from(selectedIds)) {
+          if (!existingSet.has(id)) selectedIds.delete(id);
+        }
+
+        computeDuplicates();
+        updateSummary();
+        applyFiltersAndRender();
+      } catch (err) {
+        console.error(err);
+        alert("데이터를 불러오는 중 오류가 발생했습니다.\n" + (err.message || err.code));
+      } finally {
+        refreshBtn.disabled = false;
+        refreshBtn.textContent = "🔄 새로고침";
+      }
+    }
+
+    function computeDuplicates() {
+      dupDocIds.clear();
+      const nameBirthMap = new Map();
+      const phoneMap = new Map();
+
+      allApplicants.forEach((item) => {
+        const nbKey = `${(item.name || "").trim()}|${(item.birthDate || "").trim()}`;
+        const phoneKey = (item.phone || "").replace(/[^0-9]/g, "");
+
+        if (nbKey !== "|") {
+          if (!nameBirthMap.has(nbKey)) nameBirthMap.set(nbKey, []);
+          nameBirthMap.get(nbKey).push(item.docId);
+        }
+
+        if (phoneKey.length >= 8) {
+          if (!phoneMap.has(phoneKey)) phoneMap.set(phoneKey, []);
+          phoneMap.get(phoneKey).push(item.docId);
+        }
+      });
+
+      for (const ids of nameBirthMap.values()) {
+        if (ids.length > 1) ids.forEach((id) => dupDocIds.add(id));
+      }
+      for (const ids of phoneMap.values()) {
+        if (ids.length > 1) ids.forEach((id) => dupDocIds.add(id));
+      }
+    }
+
+    function updateSummary() {
+      const actualTotal = allApplicants.length;
+      const ratio = TOTAL_QUOTA > 0 ? (actualTotal / TOTAL_QUOTA).toFixed(2) : "0.00";
+
+      document.getElementById("stat-rate").textContent = `${ratio} : 1`;
+      document.getElementById("stat-total").textContent = `${actualTotal}명`;
+      document.getElementById("stat-dup").textContent = `${dupDocIds.size}건`;
+
+      const posCounts = {};
+      POSITIONS.forEach((p) => (posCounts[p] = 0));
+      allApplicants.forEach((a) => {
+        if (posCounts[a.position] !== undefined) {
+          posCounts[a.position] += 1;
+        } else {
+          posCounts[a.position || "기타"] = (posCounts[a.position || "기타"] || 0) + 1;
+        }
+      });
+
+      const chipsEl = document.getElementById("position-chips");
+      chipsEl.innerHTML = "";
+      Object.entries(posCounts).forEach(([pos, count]) => {
+        const chip = document.createElement("div");
+        chip.className = "pos-chip";
+        chip.textContent = `${pos} `;
+        const span = document.createElement("span");
+        span.textContent = `${count}명`;
+        chip.appendChild(span);
+        chipsEl.appendChild(chip);
+      });
+
+      // stats/competition 문서와 실제 지원자 수 비교
+      const statsTotal = statsData && typeof statsData.totalApplicants === "number"
+        ? statsData.totalApplicants
+        : 0;
+      const statsCounts = (statsData && statsData.counts) || {};
+      const countsMismatch = POSITIONS.some((p) => (statsCounts[p] || 0) !== (posCounts[p] || 0));
+
+      if (statsTotal !== actualTotal || countsMismatch) {
+        document.getElementById("sync-banner-text").textContent =
+          `공개 경쟁률 통계(${statsTotal}명)와 실제 지원자 수(${actualTotal}명)가 다릅니다. 동기화 버튼을 눌러 맞춰주세요.`;
+        syncBanner.style.display = "flex";
+      } else {
+        syncBanner.style.display = "none";
+      }
+    }
+
+    // ==========================================
+    // 5. 검색 / 필터 / 정렬 / 렌더링
+    // ==========================================
+    function applyFiltersAndRender() {
+      const q = searchInput.value.trim().toLowerCase();
+      const pos = posFilter.value;
+      const order = sortOrder.value;
+      const dupOnly = dupOnlyCheck.checked;
+
+      filteredApplicants = allApplicants.filter((item) => {
+        if (pos !== "ALL" && item.position !== pos) return false;
+        if (dupOnly && !dupDocIds.has(item.docId)) return false;
+
+        if (q) {
+          const target = [
+            item.examId,
+            item.name,
+            item.birthDate,
+            item.phone,
+            item.position,
+            item.motto
+          ]
+            .map((v) => String(v || "").toLowerCase())
+            .join(" ");
+          if (!target.includes(q)) return false;
+        }
+        return true;
+      });
+
+      filteredApplicants.sort((a, b) => {
+        const cmp = String(a.examId || "").localeCompare(String(b.examId || ""));
+        return order === "asc" ? cmp : -cmp;
+      });
+
+      document.getElementById("stat-filtered").textContent = `${filteredApplicants.length}명`;
+      renderTable();
+      updateSelectionUI();
+    }
+
+    function renderTable() {
+      tbody.innerHTML = "";
+
+      if (filteredApplicants.length === 0) {
+        emptyState.style.display = "block";
+        return;
+      }
+      emptyState.style.display = "none";
+
+      filteredApplicants.forEach((item) => {
+        const tr = document.createElement("tr");
+
+        // 1. 체크박스
+        const tdCheck = document.createElement("td");
+        tdCheck.className = "col-check";
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = selectedIds.has(item.docId);
+        cb.addEventListener("change", () => {
+          if (cb.checked) selectedIds.add(item.docId);
+          else selectedIds.delete(item.docId);
+          updateSelectionUI();
+        });
+        tdCheck.appendChild(cb);
+        tr.appendChild(tdCheck);
+
+        // 2. 수험번호
+        const tdId = document.createElement("td");
+        tdId.className = "exam-id";
+        tdId.textContent = item.examId || "-";
+        tr.appendChild(tdId);
+
+        // 3. 성명 (+ 중복 의심 배지)
+        const tdName = document.createElement("td");
+        tdName.style.fontWeight = "700";
+        tdName.textContent = item.name || "-";
+        if (dupDocIds.has(item.docId)) {
+          const dupBadge = document.createElement("span");
+          dupBadge.className = "badge-dup";
+          dupBadge.textContent = "중복의심";
+          tdName.appendChild(dupBadge);
+        }
+        tr.appendChild(tdName);
+
+        // 4. 생년월일
+        const tdBirth = document.createElement("td");
+        tdBirth.textContent = item.birthDate || "-";
+        tr.appendChild(tdBirth);
+
+        // 5. 전화번호
+        const tdPhone = document.createElement("td");
+        tdPhone.textContent = item.phone || "-";
+        tr.appendChild(tdPhone);
+
+        // 6. 포지션
+        const tdPos = document.createElement("td");
+        const posBadge = document.createElement("span");
+        posBadge.className = "badge-pos";
+        posBadge.textContent = item.position || "-";
+        tdPos.appendChild(posBadge);
+        tr.appendChild(tdPos);
+
+        // 7. 지원 각오
+        const tdMotto = document.createElement("td");
+        tdMotto.className = "motto-cell";
+        tdMotto.textContent = item.motto || "-";
+        tr.appendChild(tdMotto);
+
+        // 8. 접수 일시
+        const tdDate = document.createElement("td");
+        tdDate.className = "date-cell";
+        tdDate.textContent = item.submittedAtText || "-";
+        tr.appendChild(tdDate);
+
+        // 9. 삭제 버튼
+        const tdAction = document.createElement("td");
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn btn-danger btn-sm";
+        delBtn.textContent = "삭제";
+        delBtn.addEventListener("click", () => handleDeleteSingle(item));
+        tdAction.appendChild(delBtn);
+        tr.appendChild(tdAction);
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    function updateSelectionUI() {
+      selectedCountEl.textContent = selectedIds.size;
+      bulkDeleteBtn.disabled = selectedIds.size === 0;
+
+      if (filteredApplicants.length === 0) {
+        checkAllBox.checked = false;
+        checkAllBox.indeterminate = false;
+        return;
+      }
+
+      const checkedInView = filteredApplicants.filter((a) => selectedIds.has(a.docId)).length;
+      checkAllBox.checked = checkedInView === filteredApplicants.length;
+      checkAllBox.indeterminate = checkedInView > 0 && checkedInView < filteredApplicants.length;
+    }
+
+    checkAllBox.addEventListener("change", () => {
+      if (checkAllBox.checked) {
+        filteredApplicants.forEach((a) => selectedIds.add(a.docId));
+      } else {
+        filteredApplicants.forEach((a) => selectedIds.delete(a.docId));
+      }
+      renderTable();
+      updateSelectionUI();
+    });
+
+    searchInput.addEventListener("input", applyFiltersAndRender);
+    posFilter.addEventListener("change", applyFiltersAndRender);
+    sortOrder.addEventListener("change", applyFiltersAndRender);
+    dupOnlyCheck.addEventListener("change", applyFiltersAndRender);
+
+    // ==========================================
+    // 6. 삭제 기능 (경쟁률 통계 동시 차감)
+    // ==========================================
+    async function deleteApplicantsByIds(docIds) {
+      const statsRef = doc(db, "stats", "competition");
+
+      await runTransaction(db, async (transaction) => {
+        const statsSnap = await transaction.get(statsRef);
+        const appSnaps = await Promise.all(
+          docIds.map((id) => transaction.get(doc(db, "applications", id)))
+        );
+
+        let lastSeq = 20270000;
+        let counts = {
+          "포인트가드": 0,
+          "슈팅가드": 0,
+          "스몰포워드": 0,
+          "파워 포워드": 0,
+          "센터": 0
+        };
+        let totalApplicants = 0;
+
+        if (statsSnap.exists()) {
+          const s = statsSnap.data();
+          lastSeq = s.lastSeq || 20270000;
+          counts = { ...counts, ...(s.counts || {}) };
+          totalApplicants =
+            typeof s.totalApplicants === "number"
+              ? s.totalApplicants
+              : Object.values(counts).reduce((sum, n) => sum + (n || 0), 0);
+        }
+
+        let deletedCount = 0;
+        appSnaps.forEach((snap) => {
+          if (!snap.exists()) return;
+          const data = snap.data();
+          const pos = data.position;
+          if (pos && typeof counts[pos] === "number" && counts[pos] > 0) {
+            counts[pos] -= 1;
+          }
+          if (totalApplicants > 0) {
+            totalApplicants -= 1;
+          }
+          transaction.delete(snap.ref);
+          deletedCount += 1;
+        });
+
+        if (deletedCount > 0) {
+          transaction.set(statsRef, {
+            lastSeq,
+            totalApplicants,
+            counts,
+            updatedAt: serverTimestamp()
+          });
+        }
+      });
+    }
+
+    async function handleDeleteSingle(item) {
+      const ok = confirm(
+        `정말 이 지원자를 삭제하시겠습니까?\n\n` +
+        `• 수험번호: ${item.examId}\n` +
+        `• 성명: ${item.name} (${item.birthDate})\n` +
+        `• 포지션: ${item.position}\n\n` +
+        `삭제 시 복구할 수 없으며 경쟁률 인원도 함께 차감됩니다.`
+      );
+      if (!ok) return;
+
+      try {
+        await deleteApplicantsByIds([item.docId]);
+        selectedIds.delete(item.docId);
+        showToast(`${item.name} (${item.examId}) 삭제 완료`);
+        await loadAllData();
+      } catch (err) {
+        console.error(err);
+        alert("삭제에 실패했습니다. Firestore 규칙과 로그인 상태를 확인하세요.\n" + (err.message || err.code));
+      }
+    }
+
+    bulkDeleteBtn.addEventListener("click", async () => {
+      const ids = Array.from(selectedIds);
+      if (ids.length === 0) return;
+
+      const ok = confirm(
+        `선택한 ${ids.length}명의 지원 내역을 모두 삭제하시겠습니까?\n` +
+        `삭제된 데이터는 복구할 수 없으며, 경쟁률 인원도 함께 차감됩니다.`
+      );
+      if (!ok) return;
+
+      bulkDeleteBtn.disabled = true;
+      try {
+        await deleteApplicantsByIds(ids);
+        selectedIds.clear();
+        showToast(`${ids.length}건 삭제 완료`);
+        await loadAllData();
+      } catch (err) {
+        console.error(err);
+        alert("일괄 삭제에 실패했습니다.\n" + (err.message || err.code));
+      } finally {
+        updateSelectionUI();
+      }
+    });
+
+    // ==========================================
+    // 7. 통계 동기화 (실제 남아있는 지원자 기준 재계산)
+    // ==========================================
+    async function syncCompetitionStats() {
+      const syncBtn = document.getElementById("sync-btn");
+      syncBtn.disabled = true;
+      syncBtn.textContent = "동기화 중...";
+
+      try {
+        const appsSnap = await getDocs(collection(db, "applications"));
+        const counts = {
+          "포인트가드": 0,
+          "슈팅가드": 0,
+          "스몰포워드": 0,
+          "파워 포워드": 0,
+          "센터": 0
+        };
+        let maxExamId = 20270000;
+
+        appsSnap.docs.forEach((d) => {
+          const data = d.data();
+          if (data.position) {
+            counts[data.position] = (counts[data.position] || 0) + 1;
+          }
+          const numId = parseInt(data.examId, 10);
+          if (!isNaN(numId) && numId > maxExamId) {
+            maxExamId = numId;
+          }
+        });
+
+        const totalApplicants = appsSnap.size;
+        const statsRef = doc(db, "stats", "competition");
+
+        await runTransaction(db, async (transaction) => {
+          const statsSnap = await transaction.get(statsRef);
+          const currentLastSeq = statsSnap.exists() ? (statsSnap.data().lastSeq || 20270000) : 20270000;
+          const lastSeq = Math.max(currentLastSeq, maxExamId);
+
+          transaction.set(statsRef, {
+            lastSeq,
+            totalApplicants,
+            counts,
+            updatedAt: serverTimestamp()
+          });
+        });
+
+        showToast("경쟁률 통계 동기화가 완료되었습니다.");
+        await loadAllData();
+      } catch (err) {
+        console.error(err);
+        alert("통계 동기화 중 오류가 발생했습니다.\n" + (err.message || err.code));
+      } finally {
+        syncBtn.disabled = false;
+        syncBtn.textContent = "📊 통계 동기화";
+      }
+    }
+
+    document.getElementById("refresh-btn").addEventListener("click", loadAllData);
+    document.getElementById("sync-btn").addEventListener("click", syncCompetitionStats);
+    document.getElementById("banner-sync-btn").addEventListener("click", syncCompetitionStats);
+
+    // ==========================================
+    // 8. 엑셀(CSV) 다운로드
+    // ==========================================
+    function csvEscape(val) {
+      let str = String(val ?? "");
+      if (/^[=+\-@]/.test(str)) {
+        str = "'" + str;
+      }
+      return `"${str.replace(/"/g, '""')}"`;
+    }
+
+    document.getElementById("csv-btn").addEventListener("click", () => {
+      if (filteredApplicants.length === 0) {
+        alert("내보낼 지원자 데이터가 없습니다.");
+        return;
+      }
+
+      const headers = ["수험번호", "성명", "생년월일", "전화번호", "전형", "포지션", "지원각오", "접수일시"];
+      const rows = filteredApplicants.map((a) => [
+        csvEscape(a.examId),
+        csvEscape(a.name),
+        csvEscape(a.birthDate),
+        csvEscape(a.phone),
+        csvEscape(a.admissionType),
+        csvEscape(a.position),
+        csvEscape(a.motto),
+        csvEscape(a.submittedAtText)
+      ].join(","));
+
+      const csvContent = "\uFEFF" + [headers.map(csvEscape).join(","), ...rows].join("\r\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `DBTech_지원자명단_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    });
+  </script>
+</body>
+</html>
