@@ -467,6 +467,73 @@
       display: none;
       z-index: 999;
     }
+
+    /* 삭제 비밀번호 확인 모달 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 420px;
+      background: #fff;
+      border-radius: 14px;
+      border-top: 5px solid #dc2626;
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.25);
+      padding: 22px 24px;
+    }
+
+    .modal-title {
+      font-size: 17px;
+      font-weight: 800;
+      color: #b91c1c;
+      margin-bottom: 10px;
+    }
+
+    .modal-target-box {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 13px;
+      color: #333;
+      line-height: 1.6;
+      margin-bottom: 12px;
+      white-space: pre-line;
+    }
+
+    .modal-warn {
+      font-size: 12px;
+      color: #666;
+      margin-bottom: 14px;
+      line-height: 1.5;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      margin-top: 14px;
+    }
+
+    .modal-error {
+      color: #dc2626;
+      font-size: 13px;
+      font-weight: 600;
+      margin-top: 8px;
+      display: none;
+    }
   </style>
 </head>
 <body>
@@ -604,6 +671,29 @@
     </div>
   </div>
 
+  <!-- ==================== 삭제 비밀번호 확인 모달 ==================== -->
+  <div id="delete-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div id="modal-title" class="modal-title">⚠️ 지원 내역 삭제 확인</div>
+      <div id="modal-target-box" class="modal-target-box"></div>
+      <p class="modal-warn">
+        삭제된 데이터는 복구할 수 없으며, 경쟁률 인원도 함께 차감됩니다.<br />
+        계속하려면 관리자 비밀번호를 입력하세요.
+      </p>
+      <form id="delete-confirm-form">
+        <div class="form-group" style="margin-bottom: 0;">
+          <label for="delete-pw-input">관리자 비밀번호</label>
+          <input type="password" id="delete-pw-input" placeholder="비밀번호 입력" autocomplete="off" required />
+        </div>
+        <p id="modal-error" class="modal-error"></p>
+        <div class="modal-actions">
+          <button type="button" id="modal-cancel-btn" class="btn btn-secondary">취소</button>
+          <button type="submit" id="modal-confirm-btn" class="btn btn-danger">삭제 실행</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div id="toast" class="status-toast"></div>
 
   <!-- Firebase Modular SDK (v13.4.0) -->
@@ -613,7 +703,9 @@
       getAuth,
       signInWithEmailAndPassword,
       signOut,
-      onAuthStateChanged
+      onAuthStateChanged,
+      EmailAuthProvider,
+      reauthenticateWithCredential
     } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
     import {
       getFirestore,
@@ -641,7 +733,6 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
 
-    // 입력 아이디 DBTech -> Firebase Auth 이메일 매핑
     const ADMIN_ID = "DBTech";
     const ADMIN_EMAIL = "dbtech@dbtech.ac.kr";
     const TOTAL_QUOTA = 4;
@@ -655,6 +746,9 @@
     let selectedIds = new Set();
     let dupDocIds = new Set();
     let statsData = null;
+
+    let pendingDeleteItems = [];
+    let isDeleting = false;
 
     const loginView = document.getElementById("login-view");
     const dashboardView = document.getElementById("dashboard-view");
@@ -673,6 +767,14 @@
     const emptyState = document.getElementById("empty-state");
     const syncBanner = document.getElementById("sync-banner");
     const toastEl = document.getElementById("toast");
+
+    const deleteModal = document.getElementById("delete-modal");
+    const modalTargetBox = document.getElementById("modal-target-box");
+    const deleteConfirmForm = document.getElementById("delete-confirm-form");
+    const deletePwInput = document.getElementById("delete-pw-input");
+    const modalError = document.getElementById("modal-error");
+    const modalCancelBtn = document.getElementById("modal-cancel-btn");
+    const modalConfirmBtn = document.getElementById("modal-confirm-btn");
 
     let toastTimer = null;
     function showToast(msg) {
@@ -712,10 +814,10 @@
         loginForm.reset();
       } catch (err) {
         console.error(err);
-        if (err.code === "auth/operation-not-allowed") {
-          showLoginError("Firebase 콘솔 Authentication에서 '이메일/비밀번호' 로그인을 활성화해 주세요.");
+        if (err.code === "auth/operation-not-allowed" || err.code === "auth/configuration-not-found") {
+          showLoginError("Firebase 콘솔 Authentication에서 '이메일/비밀번호' 로그인을 시작 및 활성화해 주세요.");
         } else if (err.code === "auth/user-not-found" || err.code === "auth/invalid-credential" || err.code === "auth/wrong-password") {
-          showLoginError("비밀번호가 틀렸거나 Firebase Authentication에 dbtech@dbtech.ac.kr 계정이 아직 등록되지 않았습니다.");
+          showLoginError("비밀번호가 틀렸거나 Firebase Authentication에 dbtech@dbtech.ac.kr 계정이 등록되지 않았습니다.");
         } else {
           showLoginError("로그인 오류: " + (err.message || err.code));
         }
@@ -738,6 +840,7 @@
         await loadAllData();
       } else {
         if (user) await signOut(auth);
+        closeDeleteModal(true);
         dashboardView.style.display = "none";
         loginView.style.display = "block";
       }
@@ -764,7 +867,6 @@
 
         statsData = statsSnap.exists() ? statsSnap.data() : null;
 
-        // 이미 사라진 문서 체크 해제
         const existingSet = new Set(allApplicants.map((a) => a.docId));
         for (const id of Array.from(selectedIds)) {
           if (!existingSet.has(id)) selectedIds.delete(id);
@@ -840,7 +942,6 @@
         chipsEl.appendChild(chip);
       });
 
-      // stats/competition 문서와 실제 지원자 수 비교
       const statsTotal = statsData && typeof statsData.totalApplicants === "number"
         ? statsData.totalApplicants
         : 0;
@@ -907,7 +1008,6 @@
       filteredApplicants.forEach((item) => {
         const tr = document.createElement("tr");
 
-        // 1. 체크박스
         const tdCheck = document.createElement("td");
         tdCheck.className = "col-check";
         const cb = document.createElement("input");
@@ -921,13 +1021,11 @@
         tdCheck.appendChild(cb);
         tr.appendChild(tdCheck);
 
-        // 2. 수험번호
         const tdId = document.createElement("td");
         tdId.className = "exam-id";
         tdId.textContent = item.examId || "-";
         tr.appendChild(tdId);
 
-        // 3. 성명 (+ 중복 의심 배지)
         const tdName = document.createElement("td");
         tdName.style.fontWeight = "700";
         tdName.textContent = item.name || "-";
@@ -939,17 +1037,14 @@
         }
         tr.appendChild(tdName);
 
-        // 4. 생년월일
         const tdBirth = document.createElement("td");
         tdBirth.textContent = item.birthDate || "-";
         tr.appendChild(tdBirth);
 
-        // 5. 전화번호
         const tdPhone = document.createElement("td");
         tdPhone.textContent = item.phone || "-";
         tr.appendChild(tdPhone);
 
-        // 6. 포지션
         const tdPos = document.createElement("td");
         const posBadge = document.createElement("span");
         posBadge.className = "badge-pos";
@@ -957,25 +1052,22 @@
         tdPos.appendChild(posBadge);
         tr.appendChild(tdPos);
 
-        // 7. 지원 각오
         const tdMotto = document.createElement("td");
         tdMotto.className = "motto-cell";
         tdMotto.textContent = item.motto || "-";
         tr.appendChild(tdMotto);
 
-        // 8. 접수 일시
         const tdDate = document.createElement("td");
         tdDate.className = "date-cell";
         tdDate.textContent = item.submittedAtText || "-";
         tr.appendChild(tdDate);
 
-        // 9. 삭제 버튼
         const tdAction = document.createElement("td");
         const delBtn = document.createElement("button");
         delBtn.type = "button";
         delBtn.className = "btn btn-danger btn-sm";
         delBtn.textContent = "삭제";
-        delBtn.addEventListener("click", () => handleDeleteSingle(item));
+        delBtn.addEventListener("click", () => openDeleteModal([item]));
         tdAction.appendChild(delBtn);
         tr.appendChild(tdAction);
 
@@ -1014,8 +1106,123 @@
     dupOnlyCheck.addEventListener("change", applyFiltersAndRender);
 
     // ==========================================
-    // 6. 삭제 기능 (경쟁률 통계 동시 차감)
+    // 6. 삭제 비밀번호 확인 모달 & 삭제 처리
     // ==========================================
+    function openDeleteModal(items) {
+      if (!items || items.length === 0) return;
+      pendingDeleteItems = items;
+
+      if (items.length === 1) {
+        const it = items[0];
+        modalTargetBox.textContent =
+          `• 수험번호: ${it.examId}\n` +
+          `• 성명: ${it.name} (${it.birthDate})\n` +
+          `• 포지션: ${it.position}`;
+      } else {
+        const preview = items
+          .slice(0, 5)
+          .map((it) => `${it.name}(${it.examId})`)
+          .join(", ");
+        const extra = items.length > 5 ? ` 외 ${items.length - 5}명` : "";
+        modalTargetBox.textContent =
+          `총 ${items.length}명의 지원 내역을 삭제합니다.\n` +
+          `대상: ${preview}${extra}`;
+      }
+
+      modalError.style.display = "none";
+      deletePwInput.value = "";
+      deleteModal.classList.add("open");
+      setTimeout(() => deletePwInput.focus(), 30);
+    }
+
+    function closeDeleteModal(force = false) {
+      if (isDeleting && !force) return;
+      deleteModal.classList.remove("open");
+      pendingDeleteItems = [];
+      deletePwInput.value = "";
+      modalError.style.display = "none";
+    }
+
+    modalCancelBtn.addEventListener("click", () => closeDeleteModal());
+
+    deleteModal.addEventListener("click", (e) => {
+      if (e.target === deleteModal) closeDeleteModal();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && deleteModal.classList.contains("open")) {
+        closeDeleteModal();
+      }
+    });
+
+    deleteConfirmForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (isDeleting || pendingDeleteItems.length === 0) return;
+
+      const pwVal = deletePwInput.value;
+      const user = auth.currentUser;
+
+      if (!user) {
+        modalError.textContent = "로그인 세션이 만료되었습니다. 다시 로그인해 주세요.";
+        modalError.style.display = "block";
+        return;
+      }
+
+      isDeleting = true;
+      modalError.style.display = "none";
+      modalConfirmBtn.disabled = true;
+      modalCancelBtn.disabled = true;
+      modalConfirmBtn.textContent = "확인 및 삭제 중...";
+
+      try {
+        // 1. Firebase Auth로 관리자 비밀번호(102738) 재확인
+        const credential = EmailAuthProvider.credential(user.email, pwVal);
+        await reauthenticateWithCredential(user, credential);
+      } catch (authErr) {
+        console.error(authErr);
+        isDeleting = false;
+        modalConfirmBtn.disabled = false;
+        modalCancelBtn.disabled = false;
+        modalConfirmBtn.textContent = "삭제 실행";
+
+        if (authErr.code === "auth/too-many-requests") {
+          modalError.textContent = "비밀번호를 여러 번 잘못 입력했습니다. 잠시 후 다시 시도해 주세요.";
+        } else {
+          modalError.textContent = "비밀번호가 일치하지 않습니다.";
+        }
+        modalError.style.display = "block";
+        deletePwInput.select();
+        return;
+      }
+
+      try {
+        // 2. 비밀번호 통과 후 Firestore 문서 삭제 + 경쟁률 차감
+        const targetIds = pendingDeleteItems.map((it) => it.docId);
+        const count = pendingDeleteItems.length;
+        const singleItem = count === 1 ? pendingDeleteItems[0] : null;
+
+        await deleteApplicantsByIds(targetIds);
+        targetIds.forEach((id) => selectedIds.delete(id));
+
+        closeDeleteModal(true);
+        showToast(
+          singleItem
+            ? `${singleItem.name} (${singleItem.examId}) 삭제 완료`
+            : `${count}건 삭제 완료`
+        );
+        await loadAllData();
+      } catch (dbErr) {
+        console.error(dbErr);
+        modalError.textContent = "삭제 처리 중 오류가 발생했습니다: " + (dbErr.message || dbErr.code);
+        modalError.style.display = "block";
+      } finally {
+        isDeleting = false;
+        modalConfirmBtn.disabled = false;
+        modalCancelBtn.disabled = false;
+        modalConfirmBtn.textContent = "삭제 실행";
+      }
+    });
+
     async function deleteApplicantsByIds(docIds) {
       const statsRef = doc(db, "stats", "competition");
 
@@ -1071,53 +1278,13 @@
       });
     }
 
-    async function handleDeleteSingle(item) {
-      const ok = confirm(
-        `정말 이 지원자를 삭제하시겠습니까?\n\n` +
-        `• 수험번호: ${item.examId}\n` +
-        `• 성명: ${item.name} (${item.birthDate})\n` +
-        `• 포지션: ${item.position}\n\n` +
-        `삭제 시 복구할 수 없으며 경쟁률 인원도 함께 차감됩니다.`
-      );
-      if (!ok) return;
-
-      try {
-        await deleteApplicantsByIds([item.docId]);
-        selectedIds.delete(item.docId);
-        showToast(`${item.name} (${item.examId}) 삭제 완료`);
-        await loadAllData();
-      } catch (err) {
-        console.error(err);
-        alert("삭제에 실패했습니다. Firestore 규칙과 로그인 상태를 확인하세요.\n" + (err.message || err.code));
-      }
-    }
-
-    bulkDeleteBtn.addEventListener("click", async () => {
-      const ids = Array.from(selectedIds);
-      if (ids.length === 0) return;
-
-      const ok = confirm(
-        `선택한 ${ids.length}명의 지원 내역을 모두 삭제하시겠습니까?\n` +
-        `삭제된 데이터는 복구할 수 없으며, 경쟁률 인원도 함께 차감됩니다.`
-      );
-      if (!ok) return;
-
-      bulkDeleteBtn.disabled = true;
-      try {
-        await deleteApplicantsByIds(ids);
-        selectedIds.clear();
-        showToast(`${ids.length}건 삭제 완료`);
-        await loadAllData();
-      } catch (err) {
-        console.error(err);
-        alert("일괄 삭제에 실패했습니다.\n" + (err.message || err.code));
-      } finally {
-        updateSelectionUI();
-      }
+    bulkDeleteBtn.addEventListener("click", () => {
+      const targetItems = allApplicants.filter((a) => selectedIds.has(a.docId));
+      openDeleteModal(targetItems);
     });
 
     // ==========================================
-    // 7. 통계 동기화 (실제 남아있는 지원자 기준 재계산)
+    // 7. 통계 동기화
     // ==========================================
     async function syncCompetitionStats() {
       const syncBtn = document.getElementById("sync-btn");
